@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include:
+        relativeToChangelogFile: true
+        file: 1.0.0/structure.sql
+  - include:
+        relativeToChangelogFile: true
+        file: 1.0.0/data.sql
+  - include:
+        relativeToChangelogFile: true
+        file: 1.0/changelog.xml

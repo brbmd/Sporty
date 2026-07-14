@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: bet-settlement
+  liquibase:
+    change-log: classpath:db/changelog/changelog-master.yaml
