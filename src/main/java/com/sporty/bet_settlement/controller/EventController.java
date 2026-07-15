@@ -1,6 +1,8 @@
 package com.sporty.bet_settlement.controller;
 
+import com.sporty.bet_settlement.messaging.EventOutcomeProducer;
 import com.sporty.bet_settlement.model.dto.EventOutcome;
+import com.sporty.bet_settlement.model.dto.EventOutcomeMessage;
 import com.sporty.bet_settlement.model.entity.Event;
 import com.sporty.bet_settlement.model.entity.EventMarket;
 import com.sporty.bet_settlement.model.enums.EventMarketStatus;
@@ -14,19 +16,22 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /** REST endpoints for publishing event outcomes. */
 @Slf4j
+@Validated
 @RestController
 @RequestMapping("/v1")
+@RequiredArgsConstructor
 @Tag(name = "Event Outcomes", description = "Operations for publishing the outcome of finished events")
-@Validated
 public class EventController {
+
+    private final EventOutcomeProducer eventOutcomeProducer;
 
     /**
      * Receives the final outcome of an event market so its bets can be settled.
@@ -72,5 +77,7 @@ public class EventController {
             @Valid @RequestBody EventOutcome eventOutcome) {
         log.info("Received outcome for market {} ({}) of event {} ({}): {}", eventMarket.getId(),
                 eventMarket.getName(), event.getId(), event.getName(), eventOutcome);
+        eventOutcomeProducer.publish(
+                new EventOutcomeMessage(event.getId(), eventMarket.getId(), eventOutcome.eventWinnerId()));
     }
 }

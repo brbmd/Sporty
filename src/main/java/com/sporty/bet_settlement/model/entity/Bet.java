@@ -60,4 +60,18 @@ public class Bet {
     @Enumerated(EnumType.STRING)
     @Column(length = 200)
     private BetResult result;
+
+    /**
+     * Settles this bet against the actual winner of the event: marks it
+     * {@link BetStatus#SETTLED} and records {@link BetResult#WON} if the participant the bet was
+     * placed on is the winner, {@link BetResult#LOST} otherwise.
+     *
+     * @param actualWinnerId identifier of the winning participant of the event
+     */
+    public void settle(Long actualWinnerId) {
+        this.status = BetStatus.SETTLED;
+        this.result = eventWinner != null && eventWinner.getId().equals(actualWinnerId)
+                ? BetResult.WON
+                : BetResult.LOST;
+    }
 }

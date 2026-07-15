@@ -17,6 +17,14 @@ repositories {
 	mavenCentral()
 }
 
+configurations.all {
+	// kafka-clients 4.x ships the at.yawk.lz4 fork of lz4-java while RocketMQ pulls the original
+	// org.lz4 artifact; both declare the org.lz4:lz4-java capability, so pick the newer one.
+	resolutionStrategy.capabilitiesResolution.withCapability('org.lz4:lz4-java') {
+		selectHighestVersion()
+	}
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-kafka'
@@ -24,6 +32,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.2'
+	implementation 'org.apache.rocketmq:rocketmq-spring-boot-starter:2.3.5'
 
 	runtimeOnly("com.h2database:h2")
 
@@ -36,6 +45,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.awaitility:awaitility'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-kafka'
 	testCompileOnly 'org.projectlombok:lombok'

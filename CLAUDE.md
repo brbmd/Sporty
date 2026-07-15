@@ -13,8 +13,8 @@ The base package is `com.sporty.bet_settlement` (underscore, not dash — `bet-s
 ```bash
 ./gradlew build                 # compile + test
 ./gradlew test                  # run all tests
-./gradlew test --tests "com.sporty.bet_settlement.BetSettlementApplicationTests"          # single test class
-./gradlew test --tests "com.sporty.bet_settlement.BetSettlementApplicationTests.contextLoads"  # single test method
+./gradlew test --tests "com.sporty.bet_settlement.BetSettlementIntegrationTests"          # single test class
+./gradlew test --tests "com.sporty.bet_settlement.RepositorySeedDataTests.should_LoadSeedData_When_ContextStarts"  # single test method
 ./gradlew bootRun               # run the app (real Kafka must be available)
 ./gradlew bootTestRun           # run locally with Testcontainers-provided Kafka (preferred for dev)
 ```

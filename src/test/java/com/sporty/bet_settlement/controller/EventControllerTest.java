@@ -1,9 +1,12 @@
 package com.sporty.bet_settlement.controller;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sporty.bet_settlement.messaging.EventOutcomeProducer;
 import com.sporty.bet_settlement.model.entity.Event;
 import com.sporty.bet_settlement.model.entity.EventMarket;
 import com.sporty.bet_settlement.model.enums.EventMarketStatus;
@@ -38,6 +41,9 @@ class EventControllerTest {
     @MockitoBean
     private EventMarketRepository eventMarketRepository;
 
+    @MockitoBean
+    private EventOutcomeProducer eventOutcomeProducer;
+
     @Test
     @DisplayName("should return 202 when event and market are valid")
     void should_ReturnAccepted_When_OutcomeIsValid() throws Exception {
@@ -50,6 +56,8 @@ class EventControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_OUTCOME))
                 .andExpect(status().isAccepted());
+
+        verify(eventOutcomeProducer).publish(any());
     }
 
     @Test
