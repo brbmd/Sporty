@@ -5,12 +5,12 @@ A Spring Boot service that settles bets when the outcome of a sporting event is 
 ## How it works
 
 ```
-PATCH /v1/events/{eventId}/event-markets/{eventMarketId}/outcomes
-        │  validates event & market exist and are in a status that allows outcomes
+PATCH /v1/events/{eventId}/outcomes
+        │  validates the event exists and is in a status that allows outcomes
         ▼
 Kafka topic `event-outcomes`
-        │  listener identifies all PENDING bets of the market,
-        │  moves them to PENDING_SETTLEMENT, marks the market SETTLED
+        │  listener identifies all PENDING bets of the event,
+        │  moves them to PENDING_SETTLEMENT, marks the event SETTLED
         ▼
 RocketMQ topic `bet-settlements`   (one message per bet)
         │  listener settles each bet: status → SETTLED,
@@ -75,10 +75,10 @@ name server at `ROCKETMQ_NAME_SERVER` (default `localhost:9876`) to complete the
 
 Interactive docs: http://localhost:8080/swagger-ui.html
 
-The single endpoint publishes the outcome of an event market:
+The single endpoint publishes the outcome of an event:
 
 ```bash
-curl -i -X PATCH http://localhost:8080/v1/events/1/event-markets/1/outcomes \
+curl -i -X PATCH http://localhost:8080/v1/events/1/outcomes \
   -H "Content-Type: application/json" \
   -d '{"eventWinnerId": 1}'
 ```
@@ -86,24 +86,25 @@ curl -i -X PATCH http://localhost:8080/v1/events/1/event-markets/1/outcomes \
 | Status | Meaning |
 |--------|---------|
 | `202`  | Outcome accepted; settlement happens asynchronously |
-| `400`  | Validation failed (e.g. missing `eventWinnerId`, non-numeric ids) |
-| `404`  | Event or market does not exist, or the market belongs to another event |
-| `409`  | Event status is not `LIVE`/`FINISHED`, or the market is already `SETTLED` |
+| `400`  | Validation failed (e.g. missing `eventWinnerId`, non-numeric id) |
+| `404`  | Event does not exist |
+| `409`  | Event status is not `LIVE`/`FINISHED` (e.g. still `SCHEDULED`, or already `SETTLED`) |
 
 `eventWinnerId` is the id of the winning **event participant** (see seed data below).
-A market accepts exactly one outcome: publishing it marks the market `SETTLED`, so a second
+An event accepts exactly one outcome: publishing it marks the event `SETTLED`, so a second
 call returns `409`.
 
 ### Seed data to play with
 
-| Event | Status | Markets | Participants |
-|-------|--------|---------|--------------|
-| 1 — Arsenal vs Chelsea | `LIVE` | 1 `SUSPENDED`, 2 `OPEN` | 1 Arsenal, 2 Chelsea |
-| 2 — Real Madrid vs Barcelona | `SCHEDULED` (rejects outcomes) | 3 `OPEN` | 3 Real Madrid, 4 Barcelona |
-| 3 — Bayern Munich vs Dortmund | `FINISHED` | 4 `SETTLED` (rejects outcomes) | 5 Bayern Munich, 6 Dortmund |
+| Event | Status | Participants |
+|-------|--------|--------------|
+| 1 — Arsenal vs Chelsea | `LIVE` | 1 Arsenal, 2 Chelsea |
+| 2 — Real Madrid vs Barcelona | `SCHEDULED` (rejects outcomes) | 3 Real Madrid, 4 Barcelona |
+| 3 — Bayern Munich vs Dortmund | `FINISHED` | 5 Bayern Munich, 6 Dortmund |
 
-Pending bets: bet 1 (user 1, market 1, picked Arsenal), bet 2 (user 2, market 2), bet 3
-(user 1, market 3). The example `curl` above settles bet 1 as `WON`.
+Pending bets: bet 1 (user 1, event 1, picked Arsenal), bet 2 (user 2, event 1, picked
+Chelsea), bet 3 (user 1, event 2). The example `curl` above settles bet 1 as `WON` and
+bet 2 as `LOST`.
 
 ## Configuration
 

@@ -3,13 +3,13 @@ package com.sporty.bet_settlement.service;
 import com.sporty.bet_settlement.model.dto.BetSettlement;
 import com.sporty.bet_settlement.model.dto.EventOutcomeMessage;
 import com.sporty.bet_settlement.model.enums.BetStatus;
-import com.sporty.bet_settlement.model.enums.EventMarketStatus;
+import com.sporty.bet_settlement.model.enums.EventStatus;
 
 /** Identifies the bets affected by an event outcome and settles them. */
 public interface BetSettlementService {
 
     /**
-     * Identifies all {@link BetStatus#PENDING} bets of the outcome's event market, moves them to
+     * Identifies all {@link BetStatus#PENDING} bets of the outcome's event, moves them to
      * {@link BetStatus#PENDING_SETTLEMENT} and publishes a {@link BetSettlement} for each to the
      * RocketMQ settlements topic.
      *
@@ -17,8 +17,8 @@ public interface BetSettlementService {
      * listener consuming the published settlements, and a repeated outcome no longer matches them,
      * so settlements are not published twice.
      *
-     * <p>Once all settlements are published, the event market is marked
-     * {@link EventMarketStatus#SETTLED}, closing it for further outcomes.
+     * <p>Once all settlements are published, the event is marked {@link EventStatus#SETTLED},
+     * closing it for further outcomes.
      *
      * @param outcome the event outcome to settle bets against
      */
