@@ -1,0 +1,67 @@
+# Full local stack: Kafka + RocketMQ (name server, broker) + the bet-settlement service.
+# Run with: docker compose up --build
+# Only the service port (8080) is published; the brokers stay internal to the compose network.
+services:
+
+  kafka:
+    image: apache/kafka:latest
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+
+  rocketmq-namesrv:
+    image: apache/rocketmq:5.3.2
+    command: sh mqnamesrv
+
+  rocketmq-broker:
+    image: apache/rocketmq:5.3.2
+    depends_on:
+      - rocketmq-namesrv
+    environment:
+      JAVA_OPT_EXT: -Xms512m -Xmx512m
+    command: >
+      sh -c "echo 'brokerClusterName=DefaultCluster
+      brokerName=broker-a
+      brokerId=0
+      brokerRole=ASYNC_MASTER
+      flushDiskType=ASYNC_FLUSH
+      autoCreateTopicEnable=true' > /tmp/broker.conf
+      && sh mqbroker -n rocketmq-namesrv:9876 -c /tmp/broker.conf"
+
+  # One-shot: waits for the broker to register, then pre-creates the settlements topic so the
+  # service's push consumers find a route at startup.
+  rocketmq-init:
+    image: apache/rocketmq:5.3.2
+    depends_on:
+      - rocketmq-broker
+    command: >
+      sh -c "until sh mqadmin clusterList -n rocketmq-namesrv:9876 2>/dev/null | grep -q broker-a;
+      do echo 'waiting for broker...'; sleep 2; done
+      && sh mqadmin updateTopic -n rocketmq-namesrv:9876 -c DefaultCluster -t bet-settlements"
+
+  bet-settlement:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ROCKETMQ_NAME_SERVER: rocketmq-namesrv:9876
+    depends_on:
+      kafka:
+        condition: service_healthy
+      rocketmq-init:
+        condition: service_completed_successfully

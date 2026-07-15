@@ -21,6 +21,10 @@ The base package is `com.sporty.bet_settlement` (underscore, not dash — `bet-s
 
 There is no lint/format tooling configured.
 
+## Docker
+
+`docker compose up --build` starts the full stack: single-node Kafka (KRaft), RocketMQ name server + broker, a one-shot `rocketmq-init` container that pre-creates the `bet-settlements` topic (the app's push consumers need an existing route at startup), and the service on `localhost:8080`. Only port 8080 is published; the brokers stay internal to the compose network. The Dockerfile is a multi-stage build (`bootJar`, tests are not run in the image build).
+
 ## Testing setup
 
 Tests and local dev use Testcontainers and therefore **require Docker running**. `TestcontainersConfiguration` (src/test) provides a Kafka container (`apache/kafka-native:latest`) wired via `@ServiceConnection`; test classes import it with `@Import(TestcontainersConfiguration.class)`. `TestBetSettlementApplication` is the dev-time entry point that boots the real app with that container (what `bootTestRun` runs). The database in tests is H2 (runtime-only dependency), not containerized.
