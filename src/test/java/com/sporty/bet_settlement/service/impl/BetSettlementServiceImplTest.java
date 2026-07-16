@@ -1,6 +1,7 @@
 package com.sporty.bet_settlement.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,13 +11,13 @@ import com.sporty.bet_settlement.messaging.BetSettlementProducer;
 import com.sporty.bet_settlement.model.dto.BetSettlement;
 import com.sporty.bet_settlement.model.dto.EventOutcomeMessage;
 import com.sporty.bet_settlement.model.entity.Bet;
-import com.sporty.bet_settlement.model.entity.EventMarket;
+import com.sporty.bet_settlement.model.entity.Event;
 import com.sporty.bet_settlement.model.entity.EventParticipant;
 import com.sporty.bet_settlement.model.enums.BetResult;
 import com.sporty.bet_settlement.model.enums.BetStatus;
-import com.sporty.bet_settlement.model.enums.EventMarketStatus;
+import com.sporty.bet_settlement.model.enums.EventStatus;
 import com.sporty.bet_settlement.repository.BetRepository;
-import com.sporty.bet_settlement.repository.EventMarketRepository;
+import com.sporty.bet_settlement.repository.EventRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +35,7 @@ class BetSettlementServiceImplTest {
     private BetRepository betRepository;
 
     @Mock
-    private EventMarketRepository eventMarketRepository;
+    private EventRepository eventRepository;
 
     @Mock
     private BetSettlementProducer betSettlementProducer;
@@ -46,11 +47,12 @@ class BetSettlementServiceImplTest {
     @DisplayName("should mark pending bets in-flight and publish a settlement for each")
     void should_MarkBetsAndPublish_When_PendingBetsExist() {
         Bet bet = bet(1L, BetStatus.PENDING, 3L);
-        given(betRepository.findAllByEventIdAndEventMarketIdAndStatus(1L, 2L, BetStatus.PENDING))
+        given(betRepository.findAllByEventIdAndStatus(1L, BetStatus.PENDING))
                 .willReturn(List.of(bet));
-        given(eventMarketRepository.findById(2L)).willReturn(Optional.empty());
+        given(eventRepository.findById(1L)).willReturn(Optional.empty());
 
-        betSettlementService.publishBetSettlements(new EventOutcomeMessage(1L, 2L, 3L));
+        betSettlementService.publishBetSettlements(
+                new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L));
 
         assertThat(bet.getStatus()).isEqualTo(BetStatus.PENDING_SETTLEMENT);
         verify(betRepository).save(bet);
@@ -58,17 +60,18 @@ class BetSettlementServiceImplTest {
     }
 
     @Test
-    @DisplayName("should settle the event market once settlements are published")
-    void should_SettleMarket_When_OutcomeIsProcessed() {
-        EventMarket market = EventMarket.builder().id(2L).status(EventMarketStatus.SUSPENDED).build();
-        given(betRepository.findAllByEventIdAndEventMarketIdAndStatus(1L, 2L, BetStatus.PENDING))
+    @DisplayName("should settle the event once settlements are published")
+    void should_SettleEvent_When_OutcomeIsProcessed() {
+        Event event = Event.builder().id(1L).status(EventStatus.LIVE).build();
+        given(betRepository.findAllByEventIdAndStatus(1L, BetStatus.PENDING))
                 .willReturn(List.of());
-        given(eventMarketRepository.findById(2L)).willReturn(Optional.of(market));
+        given(eventRepository.findById(1L)).willReturn(Optional.of(event));
 
-        betSettlementService.publishBetSettlements(new EventOutcomeMessage(1L, 2L, 3L));
+        betSettlementService.publishBetSettlements(
+                new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L));
 
-        assertThat(market.getStatus()).isEqualTo(EventMarketStatus.SETTLED);
-        verify(eventMarketRepository).save(market);
+        assertThat(event.getStatus()).isEqualTo(EventStatus.SETTLED);
+        verify(eventRepository).save(event);
         verifyNoInteractions(betSettlementProducer);
     }
 
@@ -107,7 +110,7 @@ class BetSettlementServiceImplTest {
 
         betSettlementService.settleBet(new BetSettlement(1L, 3L));
 
-        verify(betRepository, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(betRepository, never()).save(any());
     }
 
     private Bet bet(Long id, BetStatus status, Long pickedParticipantId) {

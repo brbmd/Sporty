@@ -24,7 +24,7 @@ class EventOutcomeListenerTest {
     @Test
     @DisplayName("should delegate the consumed outcome to the settlement service")
     void should_DelegateToService_When_OutcomeIsConsumed() {
-        EventOutcomeMessage message = new EventOutcomeMessage(1L, 2L, 3L);
+        EventOutcomeMessage message = new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L);
 
         listener.onEventOutcome(message);
 

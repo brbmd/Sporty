@@ -5,5 +5,6 @@ public enum EventStatus {
     SCHEDULED,
     LIVE,
     FINISHED,
+    SETTLED,
     CANCELLED
 }

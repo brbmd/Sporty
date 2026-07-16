@@ -12,14 +12,13 @@ import org.springframework.stereotype.Repository;
 public interface BetRepository extends JpaRepository<Bet, Long> {
 
     /**
-     * Finds all bets of an event market in the given status.
+     * Finds all bets of an event in the given status.
      *
-     * @param eventId       identifier of the event
-     * @param eventMarketId identifier of the market of the event
-     * @param status        status the bets must be in
+     * @param eventId identifier of the event
+     * @param status  status the bets must be in
      * @return the matching bets
      */
-    List<Bet> findAllByEventIdAndEventMarketIdAndStatus(Long eventId, Long eventMarketId, BetStatus status);
+    List<Bet> findAllByEventIdAndStatus(Long eventId, BetStatus status);
 
     /**
      * Finds a bet by id if it is in the given status.

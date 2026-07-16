@@ -34,7 +34,7 @@ class KafkaAuditListenerTest {
     @Test
     @DisplayName("should record the consumed message with its topic, partition and JSON payload")
     void should_RecordAudit_When_OutcomeIsConsumed() {
-        EventOutcomeMessage message = new EventOutcomeMessage(1L, 2L, 3L);
+        EventOutcomeMessage message = new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L);
         ConsumerRecord<String, EventOutcomeMessage> record =
                 new ConsumerRecord<>("event-outcomes", 4, 0L, "1", message);
 

@@ -43,7 +43,7 @@ class EventOutcomeProducerTest {
     @Test
     @DisplayName("should send the message to the configured topic keyed by event id")
     void should_SendKeyedByEventId_When_Published() {
-        EventOutcomeMessage message = new EventOutcomeMessage(1L, 2L, 3L);
+        EventOutcomeMessage message = new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L);
 
         producer.publish(message);
 
@@ -53,7 +53,7 @@ class EventOutcomeProducerTest {
     @Test
     @DisplayName("should complete without error when the broker acknowledges the send")
     void should_LogSuccess_When_SendSucceeds() {
-        EventOutcomeMessage message = new EventOutcomeMessage(1L, 2L, 3L);
+        EventOutcomeMessage message = new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L);
         producer.publish(message);
 
         SendResult<String, EventOutcomeMessage> result = new SendResult<>(
@@ -66,7 +66,7 @@ class EventOutcomeProducerTest {
     @Test
     @DisplayName("should complete without error when the send fails")
     void should_LogError_When_SendFails() {
-        producer.publish(new EventOutcomeMessage(1L, 2L, 3L));
+        producer.publish(new EventOutcomeMessage(1L, "Arsenal vs Chelsea", 3L));
 
         assertThatCode(() -> sendFuture.completeExceptionally(new RuntimeException("broker down")))
                 .doesNotThrowAnyException();

@@ -10,24 +10,24 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     /**
-     * Maps unknown event or event market ids to {@code 404 Not Found}.
+     * Maps unknown event ids to {@code 404 Not Found}.
      *
-     * @param e the exception carrying the missing resource id
-     * @return a problem detail describing the missing resource
+     * @param e the exception carrying the missing event id
+     * @return a problem detail describing the missing event
      */
-    @ExceptionHandler({EventNotFoundException.class, EventMarketNotFoundException.class})
-    public ProblemDetail handleNotFound(RuntimeException e) {
+    @ExceptionHandler(EventNotFoundException.class)
+    public ProblemDetail handleNotFound(EventNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     /**
-     * Maps disallowed event or event market statuses to {@code 409 Conflict}.
+     * Maps disallowed event statuses to {@code 409 Conflict}.
      *
      * @param e the exception carrying the actual and allowed statuses
      * @return a problem detail describing the status conflict
      */
-    @ExceptionHandler({EventStatusNotAllowedException.class, EventMarketStatusNotAllowedException.class})
-    public ProblemDetail handleStatusNotAllowed(RuntimeException e) {
+    @ExceptionHandler(EventStatusNotAllowedException.class)
+    public ProblemDetail handleStatusNotAllowed(EventStatusNotAllowedException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 }
